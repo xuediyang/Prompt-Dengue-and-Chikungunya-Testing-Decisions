@@ -5,7 +5,7 @@ import sys
 import json
 import time
 
-ROOT=Path(__file__).resolve().parent/'01_医院重训'
+ROOT=Path(__file__).resolve().parent/'01_hospital_training'
 (ROOT/'logs').mkdir(exist_ok=True)
 receipt=[]
 for file in sorted((ROOT/'scripts').glob('[0-9][0-9]_*.py')):

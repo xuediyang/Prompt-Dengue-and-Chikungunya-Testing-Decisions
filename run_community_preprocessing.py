@@ -5,7 +5,7 @@ import sys
 import os
 import secrets
 ROOT=Path(__file__).resolve().parent
-WORK=ROOT/'02_社康重训';(WORK/'logs').mkdir(exist_ok=True)
+WORK=ROOT/'02_futian_preprocessing';(WORK/'logs').mkdir(exist_ok=True)
 secret=ROOT/'.本轮本地复现密钥'
 if not secret.exists():
     fd=os.open(secret,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)

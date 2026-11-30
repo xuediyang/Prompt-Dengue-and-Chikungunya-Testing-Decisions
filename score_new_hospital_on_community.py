@@ -5,9 +5,9 @@ import pandas as pd
 import joblib
 from scipy import sparse
 ROOT=Path(__file__).resolve().parent
-WORK=ROOT/'02_社康重训'
+WORK=ROOT/'02_futian_preprocessing'
 OUT=WORK/'intermediate/08_baseline_predictions';OUT.mkdir(parents=True,exist_ok=True)
-pack=joblib.load(ROOT/'01_医院重训/models/double_fever_screening_model.joblib')
+pack=joblib.load(ROOT/'01_hospital_training/models/double_fever_screening_model.joblib')
 cols=pack['structured_cols'];imp=pack['scaler'].impute_values_
 audit=[]
 for file in sorted((WORK/'intermediate/05_all_with_rules').glob('*.parquet')):
