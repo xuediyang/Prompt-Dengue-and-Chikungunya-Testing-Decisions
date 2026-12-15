@@ -1,6 +1,6 @@
 # Decision support for dengue and chikungunya testing
 
-Research code for the retrospective hospital and primary-care analyses in Shenzhen, China (manuscript v21, December 2026). The outcome is a linked case of either infection. The decision evaluated is whether to prompt testing for both infections, not which infection to diagnose.
+Research code for the retrospective hospital and primary-care analyses in Shenzhen, China (manuscript v22, December 2026). The outcome is a linked case of either infection. The decision evaluated is whether to prompt testing for both infections, not which infection to diagnose.
 
 ## Study map
 
@@ -14,7 +14,7 @@ Research code for the retrospective hospital and primary-care analyses in Shenzh
 | 13–14 | Tree-based transfer and hospital model reuse |
 | 15–16 | Site workload and complementary case capture |
 | 17 | Hospital rule comparisons on the chronological test cohort |
-| 18 | Cohort summaries, residual text checks and fusion plot |
+| 18 | Cohort summaries, residual text checks, fusion plot and matched alert budgets |
 
 **Which results to use.** For the main hospital results use 12 and 17, not the earlier two-way development estimates retained in 01 and the historical comparison scripts. The latter support baseline and transfer analyses. The hospital research cohort includes selected hospital, department and day combinations; it is not a census of visits.
 
@@ -67,7 +67,16 @@ python run_revision.py
 python 18_reporting/cohort.py
 python 18_reporting/term_counts.py
 python 18_reporting/plot.py
+python 18_reporting/budget.py
 ```
+
+### Matched alert budgets (Supplementary Data 1)
+
+Run `18_reporting/budget.py` after the main analysis. It reads saved predictions and fold settings from directories 03, 05, 06, 09 and 10 without retraining. It checks the original alert and case counts before comparing rankings.
+
+Within each held-out fold, the observed alert count of either the transfer–local blend or local XGBoost sets the budget for every strategy. The script selects the highest scores in that fold, breaking ties by input order. These post hoc budgets are not clinical thresholds. The analysis covers same-season July–November symptom targeting, not forward-time tests.
+
+The output `18_reporting/budget.csv` contains aggregate counts by fold, budget anchor and method. Sum the five folds for each anchor and method before calculating sensitivity. The method labels are `XGB` (local XGBoost), `joint` (weighted joint logistic regression), `blend0` (zero hospital fitting weight) and `transfer` (transfer–local blend). Discordant case counts compare the transfer–local blend with each method.
 
 The runner defines execution order; directory numbers are not a shell script. It writes logs and completion markers under `run_logs/` and skips completed steps on restart. Use a fresh working copy if inputs, code or assignments change. Keep assertions enabled. All generated outputs, including text intermediates and logs, must remain in the approved environment.
 
