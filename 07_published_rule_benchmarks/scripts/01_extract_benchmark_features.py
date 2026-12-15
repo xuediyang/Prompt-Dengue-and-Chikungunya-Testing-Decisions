@@ -38,30 +38,6 @@ def main():
     table.to_parquet(OUT / "hospital_temporal_features.parquet", index=False)
     print("医院时间总体", len(table), "病例", int(table.label.sum()), "候选", int(table.candidate.sum()), flush=True)
 
-    if "--hospital-only" in __import__("sys").argv:
-        import shutil
-        previous = STUDY.parent / "医院社康模型20261103" / "07_已发表规则比较"
-        for name in ["症状提及覆盖质控.csv", "输入分片核验.csv"]:
-            shutil.copy2(previous / "results" / name, RESULTS / name)
-        fixed = json.loads((previous / "results/运行前固定规则与来源.json").read_text())
-        fixed.update(hospital_cutoff=str(cutoff), hospital_model_sha256=hashlib.sha256(
-            (h.parent / "models/double_fever_screening_model.joblib").read_bytes()).hexdigest())
-        pd.DataFrame(synthetic_tests()).to_csv(RESULTS / "合成句单元测试.csv", index=False, encoding="utf-8-sig")
-        (RESULTS / "运行前固定规则与来源.json").write_text(json.dumps(fixed, ensure_ascii=False, indent=2))
-        c = OUT / "community_features.parquet"
-        if not c.exists():
-            shutil.copy2(previous / "intermediate" / c.name, c)
-        coverage = pd.read_csv(RESULTS / "症状提及覆盖质控.csv")
-        records = coverage.loc[coverage["场景"].eq("community")].to_dict("records")
-        for group, mask in [("全部", np.ones(len(table), bool)), ("双热", table.label.eq(1)), ("对照", table.label.eq(0))]:
-            for field in FIELDS[:-1]:
-                counts = table.loc[mask, field].value_counts()
-                records.append({"场景": "hospital_temporal", "组别": group, "变量": field, "总数": int(np.sum(mask)),
-                                "肯定提及": int(counts.get(1, 0)), "仅明确否定": int(counts.get(-1, 0)),
-                                "未提及": int(counts.get(0, 0))})
-        pd.DataFrame(records).to_csv(RESULTS / "症状提及覆盖质控.csv", index=False, encoding="utf-8-sig")
-        return
-
     meta_path = STUDY / "03_futian_baselines/00_shared_cohort_and_folds/共同评价数据.parquet"
     meta = pd.read_parquet(meta_path, columns=["行级记录键", "双热阳性", "病种", "年龄", "就诊月份", "建模候选", "症状_发热", "症状_皮疹", "症状_关节肌肉痛", "outer", "patient_group"])
     # 顺序沿用共同评价表的原始分片排序，每片均核对行键和标签，禁止靠猜测对齐。

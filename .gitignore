@@ -1,17 +1,13 @@
-# Publish source and documentation only; keep generated or sensitive files out.
 *
 !*/
 !*.py
+!/.gitignore
 !/README.md
 !/requirements.txt
-!/.gitignore
-__pycache__/
+inputs/
 .venv/
-node_modules/
-数据/
+__pycache__/
+logs/
+results/
 intermediate/
 models/
-results/
-logs/
-运行日志/
-结果汇总/

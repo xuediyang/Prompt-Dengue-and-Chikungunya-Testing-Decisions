@@ -53,6 +53,21 @@ def main():
         print(file.name,len(part),'候选',int(candidate.sum()),flush=True)
     df=pd.concat(meta,ignore_index=True);texts=pd.concat(text,ignore_index=True)
     assert df['双热阳性'].sum()==len(cases) and df['行级记录键'].is_unique
+    # Preserve only the published patient-split assignments, not old predictors.
+    ref=ROOT.parent/'inputs/fixed_folds.parquet'
+    keys=['outer']+[f'inner_{j}' for j in range(5)]
+    check=['row_index','双热阳性','病种','年龄','就诊月份','建模候选']+FEATURES
+    old=pd.read_parquet(ref,columns=check+['patient_group']+keys)
+    assert len(df)==len(old)
+    for k in check:
+        pd.testing.assert_series_equal(df[k].reset_index(drop=True),old[k].reset_index(drop=True),check_dtype=False,check_exact=True)
+    left=pd.factorize(df.patient_group,sort=False)[0]
+    right=pd.factorize(old.patient_group,sort=False)[0]
+    assert np.array_equal(left,right) and (left>=0).all()
+    print('Row checks and group partition passed',len(df),len(np.unique(left)),flush=True)
+    df[keys]=old[keys].reset_index(drop=True)
+    df[['row_index']+keys].to_parquet(COMMON/'verified_split_manifest.parquet',index=False)
+    del old,left,right
     assert df.groupby('patient_group')['outer'].nunique().max()==1
     for f in range(5):assert df[df.outer.ne(f)].groupby('patient_group')[f'inner_{f}'].nunique().max()==1
     df.to_parquet(COMMON/'共同评价数据.parquet',index=False)
@@ -65,7 +80,7 @@ def main():
         assert not len(overlap)
         folds.append({'外层折':f,'开发病例数':int(train['双热阳性'].sum()),'留出病例数':int(test['双热阳性'].sum()),'开发记录数':len(train),'留出记录数':len(test),'患者组重叠数':len(overlap)})
     export_table(pd.DataFrame(folds),COMMON,'患者统一分折核验')
-    packs=[PROJECT/'试运行2/登革热基孔肯雅热模型version2_2/double_fever_screening_model.joblib',PROJECT/'福田社康数据调整模型2/登革热基孔肯雅热模型version4/double_fever_screening_model.joblib']
+    packs=[COMMON/'verified_split_manifest.parquet']
     save_json({str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in packs},COMMON/'原模型只读指纹.json')
     save_json({'原始就诊数':4580466,'有效就诊数':len(df),'双热病例数':int(df['双热阳性'].sum()),'建模候选数':len(texts),'患者组数':df.patient_group.nunique(),'分折说明':'原试验和version4行级哈希不同，不强行关联；本轮由原版严格本院患者键重新统一分折。病例组近似分病种均衡，所有对照同一患者继承相同折号。','输入目录':str(SOURCE),'候选范围':list(__import__('analysis_core').scopes(df).keys())},COMMON/'数据与固定设计.json')
 

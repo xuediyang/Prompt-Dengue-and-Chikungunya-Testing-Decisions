@@ -6,11 +6,8 @@ import os
 import secrets
 ROOT=Path(__file__).resolve().parent
 WORK=ROOT/'02_futian_preprocessing';(WORK/'logs').mkdir(exist_ok=True)
-secret=ROOT/'.本轮本地复现密钥'
-if not secret.exists():
-    fd=os.open(secret,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
-    with os.fdopen(fd,'w') as f:f.write(secrets.token_hex(32))
-env=os.environ.copy();env['FUTIAN_HASH_KEY']=secret.read_text().strip()
+env=os.environ.copy()
+env.setdefault('FUTIAN_HASH_KEY',secrets.token_hex(32))
 for stage in range(1,6):
     file=next((WORK/'scripts').glob(f'{stage:02d}_*.py'))
     print('开始',file.name,flush=True)

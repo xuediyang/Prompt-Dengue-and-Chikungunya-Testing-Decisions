@@ -16,7 +16,7 @@ from transfer_core import ROOT, STUDY, COMMON, save_json
 def main():
     out = ROOT / "intermediate"
     out.mkdir(exist_ok=True)
-    original = STUDY.parent / "医院社康模型20261103" / "03_三路线比较/00_共同数据与核验" / "共同评价数据.parquet"
+    original = COMMON / "共同评价数据.parquet"
     df = pd.read_parquet(original)
     docs = pd.read_parquet(COMMON / "候选文本.parquet")
     idx = docs.row_index.to_numpy()
@@ -66,8 +66,7 @@ def main():
     sparse.save_npz(out / "hospital_features.npz", x)
     np.save(out / "candidate_indices.npy", idx)
     np.save(out / "source_logits.npy", np.concatenate(logits_parts))
-    paths = [models / "transfer_source_lr.joblib", COMMON / "共同评价数据.parquet", original,
-             STUDY / "03_futian_baselines/02_local_logistic_regression/外层留出风险分数.npy"]
+    paths = [models / "transfer_source_lr.joblib", original, COMMON/'verified_split_manifest.parquet']
     save_json({str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}, ROOT / "输入只读指纹.json")
     save_json({"有效社康就诊": len(df), "合格病例": 78, "候选": len(idx), "编码维度": x.shape[1],
                "模型分数核对最大误差": max_difference, "医院选中算法": selected["algorithm"],

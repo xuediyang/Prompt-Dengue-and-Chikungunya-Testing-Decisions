@@ -15,7 +15,7 @@ warnings.filterwarnings("ignore", category=UserWarning)
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT_ROOT = ROOT.parents[1]
-DATA_DIR = ROOT.parent / "数据" / "version3数据"
+DATA_DIR = ROOT.parent / "inputs" / "hospitals"
 INFO_DIR = PROJECT_ROOT / "资料"
 INTERMEDIATE = ROOT / "intermediate"
 RESULTS = ROOT / "results"

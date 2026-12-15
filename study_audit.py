@@ -15,7 +15,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.preprocessing import MaxAbsScaler
 
 BASE = Path(__file__).resolve().parent
-SOURCE = BASE.parent / "医院社康模型20261103"
+SOURCE = BASE
 H = BASE / "01_hospital_training/intermediate"
 OUT = BASE / "结果汇总"
 TEXT = "合并文本_建模"
@@ -43,15 +43,15 @@ def main():
     h = pd.read_pickle(H / "05_step2_all_with_rules.pkl")
     tr, va = (d.loc[d.split_time.eq(s)].copy() for s in ("train", "valid"))
     eligible = h.loc[h["就诊日期时间"].gt(tr["就诊日期时间"].max())]
-    roster_file = BASE / "数据/version2数据/12361的58家医院名称及代码.xlsx"
+    roster_file = BASE / "inputs/roster.xlsx"
     roster = set(pd.read_excel(roster_file, usecols=["yljgdm"], dtype=str)["yljgdm"].str.strip().str.upper())
     assert len(roster) == 58 and set(h["医院代码"]).issubset(roster)
     c = pd.read_parquet(BASE / "07_published_rule_benchmarks/intermediate/community_features.parquet",
                         columns=["label", "candidate"])
     csites = set()
-    for p in (SOURCE / "02_社康重训/intermediate/05_all_with_rules").glob("*.parquet"):
+    for p in (SOURCE / "02_futian_preprocessing/intermediate/05_all_with_rules").glob("*.parquet"):
         csites.update(pd.read_parquet(p, columns=["YLJGDM"])["YLJGDM"].dropna())
-    raw_cases = next(BASE.parent.glob("福田社康数据调整模型/数据/*手动删重.xlsx"))
+    raw_cases = BASE / "inputs/primary_care/福田社康2025年双热病例_手动删重.xlsx"
     ck = pairs(pd.read_excel(raw_cases, usecols=["KLX", "KH"], dtype=str))
     shared = {name: len(pairs(frame) & ck)
               for name, frame in (("hospital_training_cases", tr.loc[tr["双热阳性"].eq(1)]),

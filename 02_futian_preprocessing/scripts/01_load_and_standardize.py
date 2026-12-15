@@ -38,7 +38,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT_ROOT = ROOT.parents[1]
-DATA_DIR = PROJECT_ROOT / "福田社康数据调整模型" / "数据"
+DATA_DIR = ROOT.parent / "inputs" / "primary_care"
 INTERMEDIATE_DIR = ROOT / "intermediate" / "01_standardized"
 RESULTS_DIR = ROOT / "results"
 

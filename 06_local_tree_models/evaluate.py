@@ -52,10 +52,20 @@ def main():
             if path is not None:add(stats.METHODS[m],pred)
             group[:,2+k*10+2*m]=np.bincount(codes,weights=pred,minlength=g)
             group[:,3+k*10+2*m]=np.bincount(codes,weights=pred&y,minlength=g)
-    prior=pd.read_json(STUDY/'05_joint_and_domain_augmentation/.build/total_data.json',typ='series')
-    for r in prior['rows']:
-        if r['方法'] in ['医院模型直接使用','医院固定模型调阈值']:
-            rows.append({k:v for k,v in r.items() if not k.startswith('PPV_') and k not in ['数值改善且PPV校正显著','达到90且数值改善','PPV变化','捕获变化','提醒变化','提醒减少比例']} | {'每千原始就诊提醒':r['提醒次数']/RAW_N*1000})
+    # Historical LR baselines only. The primary XGB comparison runs separately.
+    import joblib
+    cutoff = joblib.load(STUDY/'01_hospital_training/models/double_fever_screening_model.joblib')['threshold']
+    scores = df['新医院风险分数'].to_numpy()
+    for scope, policy in cfg:
+        eligible = gate & sm[scope]
+        protect = hard if policy == '原保护联合' else np.zeros(n, bool)
+        tuned = np.zeros(n, bool)
+        for fold in range(5):
+            tr = outer != fold
+            t, _ = choose_threshold(y[tr], scores[tr], eligible[tr], protect[tr])
+            tuned[~tr] = predict(scores[~tr], eligible[~tr], protect[~tr], t)
+        for method, alerts in [('医院模型直接使用',predict(scores,eligible,protect,cutoff)),('医院固定模型调阈值',tuned)]:
+            rows.append({'方法':method,'使用范围':scope,'提醒策略':policy,**metrics(df,alerts,eligible),'每千原始就诊提醒':alerts.sum()/RAW_N*1000})
     perf=pd.DataFrame(rows); assert len(perf)==40 and perf['病例数'].eq(78).all()
     perf.to_csv(OUT/'同折表现.csv',index=False,encoding='utf-8-sig')
     stats.PAIRS=[(i,0) for i in range(1,5)]
